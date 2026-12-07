@@ -1,0 +1,16 @@
+name: pneumococcal-amr
+channels:
+  - conda-forge
+  - bioconda
+  - defaults
+
+dependencies:
+  - python=3.10
+  - pandas
+  - numpy
+  - scikit-learn
+  - statsmodels
+  - pyseer
+  - poppunk
+  - mash
+  - pip
