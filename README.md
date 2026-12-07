@@ -111,7 +111,7 @@ The resulting tables provide an overview of shared and antimicrobial-specific ge
 
 ## Software Requirements
 
-The analysis workflows were developed and executed in a Linux environment using Python 3.12.
+The Python scripts are intended for Python 3.12. The workflows also require external bioinformatics tools, which must be installed and configured separately.
 
 ### Python packages
 
@@ -215,8 +215,6 @@ python3 scripts/cross_drug_overlap_top500.py \
 
 **Note:** Replace the example input and output paths with the actual locations of your files and directories. The required input files and directory structures must be available before running each script.
 
-## Reproducibility
-
 ## Reproducibility and Scope
 
 The repository provides the analysis scripts used for the GWAS, machine-learning, ML–GWAS integration, and cross-antimicrobial feature comparison workflows described above.
@@ -229,9 +227,9 @@ The computational environment is specified in `environment.yml` and `requirement
 
 ## Data Availability
 
-Genome data and associated metadata are derived from the Global Pneumococcal Sequencing (GPS) project.
+Genome data and associated metadata were obtained from the Global Pneumococcal Sequencing (GPS) project.
 
-The accession-level dataset and supplementary metadata should be referenced alongside the associated research publication.
+The genome accession numbers, antimicrobial phenotype information, and lineage metadata are provided in the supplementary data associated with the manuscript.
 
 ## Citation
 
