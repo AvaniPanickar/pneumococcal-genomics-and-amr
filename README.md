@@ -123,57 +123,55 @@ The scripts do not automatically convert raw S/I/R classifications into binary p
 
 ## Software Requirements
 
-The workflows use the following software and Python packages:
+The analysis workflows were developed and executed in a Linux environment using Python 3.12.
 
-- Python 3
+### Python packages
+
 - pandas
 - NumPy
 - scikit-learn
 - statsmodels
-- PySEER
-- Bash
 
-Additional tools used to generate upstream inputs, including Panaroo and PopPUNK/Mash, should be installed separately.
+### External bioinformatics tools
+
+- PySEER
+- PopPUNK
+- Mash
+- Panaroo
+
+These tools should be installed and configured separately where required.
+
+## Installation
+
+Clone the repository:
+
+```bash
+git clone https://github.com/AvaniPanickar/pneumococcal-genomics-and-amr.git
+cd pneumococcal-genomics-and-amr
+```
+
+Install the Python dependencies:
+
+```bash
+python3 -m pip install -r requirements.txt
+```
+
+Verify the Python version:
+
+```bash
+python3 --version
+```
 
 ## Running the Analysis
 
-Run the scripts in the following order:
+The scripts should be executed in the following order:
 
-**Step 1: GWAS**
+1. GWAS analysis: `scripts/run_poppunk_distance_gwas.sh`
+2. Machine learning: `scripts/run_ml_all_drugs.py`
+3. ML–GWAS feature integration: `scripts/overlap_ml_gwas_top500.py`
+4. Cross-drug feature analysis: `scripts/cross_drug_overlap_top500.py`
 
-```bash
-bash scripts/run_poppunk_distance_gwas.sh
-```
-
-Set the required input paths using the environment variables described in the script's execution instructions.
-
-**Step 2: Machine Learning**
-
-```bash
-python scripts/run_ml_all_drugs.py \
-  --rtab /path/to/gene_presence_absence.Rtab \
-  --metadata /path/to/master_metadata_for_epidemiology.csv \
-  --output-dir results/FINAL_ML_v3
-```
-
-**Step 3: ML–GWAS Integration**
-
-```bash
-python scripts/overlap_ml_gwas_top500.py \
-  --ml-dir results/FINAL_ML_v3 \
-  --gwas-dir results/FINAL_GWAS_POPPUNK_DISTANCE \
-  --output-dir results/FINAL_STRICT_ML_GWAS_OVERLAP_TOP500
-```
-
-**Step 4: Cross-Drug Analysis**
-
-```bash
-python scripts/cross_drug_overlap_top500.py \
-  --input-dir results/FINAL_STRICT_ML_GWAS_OVERLAP_TOP500 \
-  --output-dir results/FINAL_STRICT_CROSS_DRUG_OVERLAP_TOP500
-```
-
-The input and output paths should be adjusted to match the local analysis directory.
+Input file locations and output directories must be configured according to the instructions and paths specified in each script.
 
 ## Reproducibility
 
