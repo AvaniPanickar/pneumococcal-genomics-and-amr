@@ -19,107 +19,95 @@ Four antimicrobial classes are included:
 pneumococcal-genomics-and-amr/
 │
 ├── README.md
-│
 ├── docs/
 │   └── README.md
-│
-└── scripts/
-    ├── README.md
-    ├── run_poppunk_distance_gwas.sh
-    ├── run_ml_all_drugs.py
-    ├── overlap_ml_gwas_top500.py
-    └── cross_drug_overlap_top500.py
+├── scripts/
+│   ├── README.md
+│   ├── run_poppunk_distance_gwas.sh
+│   ├── run_ml_all_drugs.py
+│   ├── overlap_ml_gwas_top500.py
+│   └── cross_drug_overlap_top500.py
+├── .gitignore
+├── environment.yml
+└── requirements.txt
 ```
+
+The `scripts/` directory contains the analysis scripts for GWAS, machine learning, ML–GWAS feature overlap, and cross-antimicrobial comparison.
 
 ## Analysis Workflows
 
-### 1. Genome-wide Association Study
+### 1. Genome-Wide Association Study (GWAS)
 
 **Script:** `run_poppunk_distance_gwas.sh`
 
-Gene-based GWAS is performed using PySEER with the Panaroo gene presence/absence matrix and a Mash distance matrix.
+Gene-based GWAS analyses are performed using PySEER with the Panaroo gene presence/absence matrix and a Mash distance matrix.
 
 The workflow includes:
 
-- Preparation of phenotype and lineage metadata.
-- Matching isolate identifiers with the gene presence/absence matrix.
-- PySEER association analysis for four antimicrobial classes.
+- Preparation of binary antimicrobial phenotype files from the metadata.
+- Matching isolate identifiers between the metadata and Panaroo gene presence/absence matrix.
+- Export of lineage information for metadata documentation.
+- Execution of PySEER using the Mash distance matrix.
 - Multiple-testing correction using the Benjamini–Hochberg false discovery rate (FDR) procedure.
-- Identification of significant associations using an FDR-adjusted q-value threshold of 0.05.
+- Identification of statistically significant genes using an FDR-adjusted q-value threshold of 0.05.
 
-The script also exports lineage metadata for traceability. The PySEER command uses the Mash distance matrix through the `--distances` argument.
+The analysis is performed separately for four antimicrobial classes: penicillin (PEN), erythromycin (ERY), chloramphenicol (CHL), and co-trimoxazole (COT).
 
+**Note:** The script exports lineage metadata separately. The PySEER command uses the Mash distance matrix through the `--distances` argument; lineage is not supplied as a separate covariate in this command.
 ### 2. Machine Learning Analysis
 
 **Script:** `run_ml_all_drugs.py`
 
-Machine-learning models are developed using gene presence/absence features from Panaroo.
+Extra Trees classification models are trained using the Panaroo gene presence/absence matrix to investigate the predictive importance of genomic features associated with antimicrobial non-susceptibility.
 
-The workflow uses:
+The workflow includes:
 
-- ExtraTreesClassifier.
-- 500 decision trees.
-- Five random seeds: 11, 22, 33, 44 and 55.
-- Stratified 80:20 training and testing split.
-- Balanced class weighting and sample weighting.
+- Integration of the Panaroo gene presence/absence matrix with antimicrobial phenotype metadata.
+- Separate model development for PEN, ERY, CHL, and COT.
+- Binary phenotype encoding, with 0 representing susceptible and 1 representing non-susceptible.
 - Removal of invariant gene features.
+- Stratified 80:20 training and testing splits using five random seeds (11, 22, 33, 44, and 55).
+- Training of Extra Trees classifiers with 500 estimators and balanced class weighting.
+- Evaluation using ROC-AUC, area under the precision–recall curve (AUPRC), accuracy, balanced accuracy, and F1-score.
+- Calculation of feature importance across the five random seeds.
+- Generation of ranked feature lists containing the top 20, 50, 100, 200, and 500 features.
 
-Model performance is evaluated using:
+Feature importance stability is summarised using the mean, standard deviation, and maximum importance across the five model runs.
 
-- Area under the ROC curve (AUROC).
-- Area under the precision–recall curve (AUPRC).
-- Accuracy.
-- Balanced accuracy.
-- F1-score.
+**Note:** The current implementation uses stratified random train/test splits. It does not implement phylogenetically grouped cross-validation or independent external validation. Therefore, predictive performance should be interpreted in the context of this validation strategy.
 
-Feature importance is assessed across the five random seeds. The resulting feature stability tables are used to identify the top 20, 50, 100, 200 and 500 features for each antimicrobial class.
-
-### 3. ML–GWAS Feature Integration
+### 3. Integration of Machine Learning and GWAS Results
 
 **Script:** `overlap_ml_gwas_top500.py`
 
-This workflow integrates machine-learning and GWAS results to identify genomic features supported by both analytical approaches.
+This script identifies genomic features shared between the top 500 machine-learning features and genes identified as statistically significant in the corresponding GWAS analysis.
 
-For each antimicrobial class, the script:
+The workflow includes:
 
-- Retrieves the top 500 machine-learning features.
-- Retrieves significant GWAS-associated features.
-- Identifies overlapping genomic features.
-- Retains machine-learning feature importance values.
-- Generates overlapping, ML-specific and GWAS-specific feature tables.
+- Loading the top 500 ML features for each antimicrobial class.
+- Loading the corresponding significant GWAS gene lists.
+- Identifying shared genomic features.
+- Separating ML-only, GWAS-only, and overlapping features.
+- Calculating the overlap fraction relative to the ML and GWAS feature sets.
+- Generating antimicrobial-specific overlap tables and a summary table.
 
-### 4. Cross-Drug Feature Analysis
+This integration helps prioritise genomic features supported by both machine-learning feature importance and GWAS association results.
+
+### 4. Cross-Antimicrobial Feature Comparison
 
 **Script:** `cross_drug_overlap_top500.py`
 
-This analysis investigates the distribution of overlapping ML–GWAS features across the four antimicrobial classes.
+This script compares the ML–GWAS overlapping genomic features across PEN, ERY, CHL, and COT.
 
-Genomic features are categorised into:
+The workflow includes:
 
-- Shared across all four antimicrobial classes.
-- Shared across two or three antimicrobial classes.
-- Antimicrobial-specific features.
+- Loading the ML–GWAS overlap results for each antimicrobial class.
+- Identifying features shared across all four antimicrobial classes.
+- Identifying features shared between two or three antimicrobial classes.
+- Identifying antimicrobial-specific features.
+- Generating gene-presence tables and a cross-antimicrobial summary.
 
-The workflow generates gene-presence matrices and summary tables describing shared and drug-specific associations.
-
-## Input Data
-
-The analysis scripts require the following input files:
-
-| Input                                                | Description                                           |
-| ---------------------------------------------------- | ----------------------------------------------------- |
-| `gene_presence_absence.Rtab`                         | Panaroo gene presence/absence matrix                  |
-| `master_metadata_for_epidemiology.csv`               | Isolate metadata and binary phenotype information     |
-| `metadata_poppunk.csv`                               | Metadata containing phenotype and lineage information |
-| `mash.tsv`                                           | Mash distance matrix used by PySEER                   |
-
-The machine-learning script expects the phenotype columns:
-
-`PEN_binary`, `ERY_binary`, `CHL_binary` and `COT_binary`.
-
-These columns must contain binary values, with 0 representing susceptible and 1 representing non-susceptible isolates.
-
-The scripts do not automatically convert raw S/I/R classifications into binary phenotypes.
+The resulting tables provide an overview of shared and antimicrobial-specific genomic features identified through the integrated analysis.
 
 ## Software Requirements
 
@@ -162,22 +150,82 @@ Verify the Python version:
 python3 --version
 ```
 
+## Input Data
+
+The analysis scripts require the following input files:
+
+| Input                                                | Description                                           |
+| ---------------------------------------------------- | ----------------------------------------------------- |
+| `gene_presence_absence.Rtab`                         | Panaroo gene presence/absence matrix                  |
+| `master_metadata_for_epidemiology.csv`               | Isolate metadata and binary phenotype information     |
+| `metadata_poppunk.csv`                               | Metadata containing phenotype and lineage information |
+| `mash.tsv`                                           | Mash distance matrix used by PySEER                   |
+
+The machine-learning script expects the phenotype columns:
+
+`PEN_binary`, `ERY_binary`, `CHL_binary` and `COT_binary`.
+
+These columns must contain binary values, with 0 representing susceptible and 1 representing non-susceptible isolates.
+
+The scripts do not automatically convert raw S/I/R classifications into binary phenotypes.
+
 ## Running the Analysis
 
-The scripts should be executed in the following order:
+The analysis scripts should be executed in the following order:
 
-1. GWAS analysis: `scripts/run_poppunk_distance_gwas.sh`
-2. Machine learning: `scripts/run_ml_all_drugs.py`
-3. ML–GWAS feature integration: `scripts/overlap_ml_gwas_top500.py`
-4. Cross-drug feature analysis: `scripts/cross_drug_overlap_top500.py`
+### Step 1. GWAS Analysis
 
-Input file locations and output directories must be configured according to the instructions and paths specified in each script.
+Script: `scripts/run_poppunk_distance_gwas.sh`
+
+```bash
+bash scripts/run_poppunk_distance_gwas.sh
+```
+
+### Step 2. Machine Learning Analysis
+
+Script: `scripts/run_ml_all_drugs.py`
+
+```bash
+python3 scripts/run_ml_all_drugs.py \
+    --rtab /path/to/gene_presence_absence.Rtab \
+    --metadata /path/to/metadata.csv \
+    --output-dir /path/to/ML_results
+```
+
+### Step 3. ML–GWAS Feature Integration
+
+Script: `scripts/overlap_ml_gwas_top500.py`
+
+```bash
+python3 scripts/overlap_ml_gwas_top500.py \
+    --ml-dir /path/to/ML_results \
+    --gwas-dir /path/to/FINAL_GWAS_POPPUNK_DISTANCE \
+    --output-dir /path/to/ML_GWAS_overlap
+```
+
+### Step 4. Cross-Drug Feature Analysis
+
+Script: `scripts/cross_drug_overlap_top500.py`
+
+```bash
+python3 scripts/cross_drug_overlap_top500.py \
+    --input-dir /path/to/ML_GWAS_overlap \
+    --output-dir /path/to/cross_drug_overlap
+```
+
+**Note:** Replace the example input and output paths with the actual locations of your files and directories. The required input files and directory structures must be available before running each script.
 
 ## Reproducibility
 
-The scripts are provided to support reproducibility of the GWAS, machine-learning, feature integration and cross-drug analyses.
+## Reproducibility and Scope
 
-Input genomic datasets are not included in this repository. Users should obtain the required data independently and configure the corresponding input paths before running the workflows.
+The repository provides the analysis scripts used for the GWAS, machine-learning, ML–GWAS integration, and cross-antimicrobial feature comparison workflows described above.
+
+The scripts require the corresponding input datasets, including the Panaroo gene presence/absence matrix, isolate metadata, binary antimicrobial phenotype information, and Mash distance matrix.
+
+The repository does not include the complete genomic dataset or all intermediate analysis outputs. Preprocessing, population-genomic analyses, network analysis, and other upstream or downstream procedures are not fully represented by the four scripts currently provided.
+
+The computational environment is specified in `environment.yml` and `requirements.txt`. Users should verify software compatibility and input file formats in their execution environment before running the workflows.
 
 ## Data Availability
 
